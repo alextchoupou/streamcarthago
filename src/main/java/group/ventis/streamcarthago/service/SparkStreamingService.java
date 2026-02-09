@@ -24,15 +24,12 @@ public class SparkStreamingService {
 	// Map TableID -> Spark StreamingQuery
 	private final Map<String, StreamingQuery> runningJobs = new ConcurrentHashMap<>();
 
-	public synchronized Mono<Void> start(TableConfig config) {
-		String jobId = config.getSchema() + "." + config.getTable();
+	public synchronized Mono<Void> start(TableConfig config, String topic) {
 
-		if (runningJobs.containsKey(jobId)) {
+		if (runningJobs.containsKey(topic)) {
 			return Mono.error(new IllegalStateException(
-					"Streaming already running for " + jobId));
+					"Streaming already running for " + topic));
 		}
-
-		String topic = jobId;
 
 		return offsetService
 				.getOrInit(config.getSchema(), config.getTable())
@@ -42,7 +39,7 @@ public class SparkStreamingService {
 									config.getSchema(), config.getTable())
 							.thenReturn(offset);
 				})
-				.publishOn(Schedulers.boundedElastic()) // 🔥 Spark ici
+				.publishOn(Schedulers.boundedElastic())
 				.doOnNext(offset -> {
 					try {
 						StreamingQuery query =
@@ -54,10 +51,10 @@ public class SparkStreamingService {
 										dataSourceConfig,
 										kafkaConfig
 								);
-						runningJobs.put(jobId, query);
+						runningJobs.put(topic, query);
 					} catch (Exception e) {
 						throw new RuntimeException(
-								"Failed to start Spark job for " + jobId, e);
+								"Failed to start Spark job for " + topic, e);
 					}
 				})
 				.then();

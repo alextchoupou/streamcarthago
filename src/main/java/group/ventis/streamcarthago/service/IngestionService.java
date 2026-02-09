@@ -34,7 +34,7 @@ public class IngestionService {
 //						}
 //				);
 
-		return sparkStreamingService.start(tableConfig);
+		return sparkStreamingService.start(tableConfig, topic);
 	}
 
 	public Mono<Void> stopIngestion(String schema, String table) {
