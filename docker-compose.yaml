@@ -134,9 +134,24 @@ services:
       - spark-checkpoints:/tmp/spark-checkpoints
     networks:
       - kafka-net
+  mongodb:
+    image: mongo:7.0
+    container_name: mongodb
+    hostname: mongodb
+    restart: unless-stopped
+    networks:
+      - kafka-net
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: streamcarthagoDB
+    volumes:
+      - mongo_data:/data/db
+
 
 volumes:
   kafka_data1:
   kafka_data2:
   kafka_data3:
   spark-checkpoints:
+  mongo_data:
