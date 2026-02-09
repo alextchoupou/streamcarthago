@@ -127,7 +127,7 @@ services:
       hadoop.home.dir: /usr/local/hadoop
       SOURCE_DB_URL: jdbc:postgresql://172.25.2.3:5432/postgres
       SOURCE_DB_USER: alex
-      SOURCE_DB_PASSWORD: @dminGoBAM_2025$$
+      SOURCE_DB_PASSWORD: ${SOURCE_DB_PASSWORD}
       MONGO_URI: mongodb://mongodb:27017/streamcarthagoDB
       KAFKA_BOOTSTRAP_SERVERS: kafka1:9092,kafka2:9092,kafka3:9092
     volumes:
