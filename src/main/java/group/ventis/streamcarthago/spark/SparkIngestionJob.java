@@ -59,14 +59,12 @@ public class SparkIngestionJob {
 					}
 
 					String sql = String.format("""
-                    (
                         SELECT *
                         FROM %s.%s
                         WHERE
                           cdate_ > '%s'
                           OR (cdate_ = '%s' AND pk_ > %d)
                         ORDER BY cdate_, pk_
-                    ) t
                     """,
 							config.getSchema(),
 							config.getTable(),
