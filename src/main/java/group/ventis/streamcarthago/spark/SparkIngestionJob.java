@@ -11,6 +11,7 @@ import org.apache.spark.sql.streaming.StreamingQuery;
 import org.apache.spark.sql.streaming.Trigger;
 import org.springframework.stereotype.Component;
 
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.concurrent.TimeoutException;
@@ -85,7 +86,10 @@ public class SparkIngestionJob {
 							.option("fetchsize", "1000")
 							.load();
 
-					if (df.isEmpty()) return;
+					if (df.isEmpty()) {
+						System.out.println("Batch " + batchId + " is empty, skipping write.");
+						return;
+					}
 
 					Column[] valueColumns = Arrays.stream(df.columns())
 							.map(functions::col)
@@ -104,16 +108,22 @@ public class SparkIngestionJob {
 							.save();
 
 					// mise à jour du dernier offset
-					Row lastRow = df.orderBy(col("cdate_").desc(), col("pk_").desc())
-							.limit(1)
-							.collectAsList()
-							.get(0);
+					Row lastRow = df
+							.select(
+									max(col("cdate_")).alias("last_cdate"),
+									max(col("pk_")).alias("last_pk")
+							)
+							.first();
 
-					Instant lastCdate = lastRow
-							.getTimestamp(lastRow.fieldIndex("cdate_"))
-							.toInstant();
+					Timestamp lastCdateSql = lastRow.getAs("last_cdate");
+					Instant lastCdate = (lastCdateSql != null)
+							? lastCdateSql.toInstant()
+							: currentOffset.getLastCdate();
 
-					Long lastPk = lastRow.getLong(lastRow.fieldIndex("pk_"));
+					Long lastPkValue = lastRow.getAs("last_pk");
+					Long lastPk = (lastPkValue != null)
+							? lastPkValue
+							: currentOffset.getLastPk();
 
 					offsetService.updateOffset(
 							config.getSchema(),
@@ -121,8 +131,9 @@ public class SparkIngestionJob {
 							lastCdate,
 							lastPk
 					).block();
+					System.out.println("Batch " + batchId + " processed: lastCdate=" + lastCdate + ", lastPk=" + lastPk);
+
 				})
 				.start();
 	}
-
 }
