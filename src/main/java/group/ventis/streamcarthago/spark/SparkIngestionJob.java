@@ -86,7 +86,7 @@ public class SparkIngestionJob {
 							.option("fetchsize", "1000")
 							.load();
 
-					if (df.isEmpty()) {
+					if (df.count() == 0) {
 						System.out.println("Batch " + batchId + " is empty, skipping write.");
 						return;
 					}
@@ -131,6 +131,7 @@ public class SparkIngestionJob {
 							lastCdate,
 							lastPk
 					).block();
+					System.out.println("\n");
 					System.out.println("Batch " + batchId + " processed: lastCdate=" + lastCdate + ", lastPk=" + lastPk);
 
 				})
