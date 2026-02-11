@@ -46,7 +46,11 @@ public class SparkIngestionJob {
 
 		return spark
 				.readStream()
-				.format("rate") // simulation; ici il faudra JDBC réel
+				.format("jdbc")
+				.option("url", dataSourceConfig.url())
+				.option("user", dataSourceConfig.user())
+				.option("password", dataSourceConfig.password())
+				.option("fetchsize", "1000")
 				.load()
 				.writeStream()
 				.trigger(Trigger.ProcessingTime("5 seconds"))
@@ -76,18 +80,37 @@ public class SparkIngestionJob {
 
 					Dataset<Row> df = spark.read()
 							.format("jdbc")
-							//.option("url", System.getenv("SOURCE_DB_URL"))
 							.option("url", dataSourceConfig.url())
-							//.option("user", System.getenv("SOURCE_DB_USER"))
 							.option("user", dataSourceConfig.user())
-							//.option("password", System.getenv("SOURCE_DB_PASSWORD"))
 							.option("password", dataSourceConfig.password())
 							.option("query", sql)
 							.option("fetchsize", "1000")
 							.load();
 
-					if (df.count() == 0) {
+					if (df.isEmpty()) {
 						System.out.println("Batch " + batchId + " is empty, skipping write.");
+						return;
+					}
+
+					// mise à jour du dernier offset
+					Row lastRow = df
+							.orderBy(col("cdate_").desc(), col("pk_").desc())
+							.limit(1)
+							.first();
+
+					Timestamp lastCdateSql = lastRow.getAs("cdate_");
+					Instant lastCdate = (lastCdateSql != null)
+							? lastCdateSql.toInstant()
+							: currentOffset.getLastCdate();
+
+					Long lastPkValue = lastRow.getAs("pk_");
+					Long lastPk = (lastPkValue != null)
+							? lastPkValue
+							: currentOffset.getLastPk();
+
+					if (lastCdate.equals(currentOffset.getLastCdate()) &&
+							lastPk.equals(currentOffset.getLastPk())) {
+						System.out.println("No offset progression, skipping batch " + batchId);
 						return;
 					}
 
@@ -107,34 +130,19 @@ public class SparkIngestionJob {
 							.option("topic", topic)
 							.save();
 
-					// mise à jour du dernier offset
-					Row lastRow = df
-							.select(
-									max(col("cdate_")).alias("last_cdate"),
-									max(col("pk_")).alias("last_pk")
-							)
-							.first();
-
-					Timestamp lastCdateSql = lastRow.getAs("last_cdate");
-					Instant lastCdate = (lastCdateSql != null)
-							? lastCdateSql.toInstant()
-							: currentOffset.getLastCdate();
-
-					Long lastPkValue = lastRow.getAs("last_pk");
-					Long lastPk = (lastPkValue != null)
-							? lastPkValue
-							: currentOffset.getLastPk();
-
 					offsetService.updateOffset(
 							config.getSchema(),
 							config.getTable(),
 							lastCdate,
 							lastPk
 					).block();
-					System.out.println("\n");
+					System.out.println("\n" + " ----------------------------------------------");
 					System.out.println("Batch " + batchId + " processed: lastCdate=" + lastCdate + ", lastPk=" + lastPk);
+					System.out.println("\n"+ " ----------------------------------------------");
 
 				})
 				.start();
 	}
+
+
 }
