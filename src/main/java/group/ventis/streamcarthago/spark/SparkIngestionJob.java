@@ -93,6 +93,7 @@ public class SparkIngestionJob {
 
 					// mise à jour du dernier offset
 					Row lastRow = df
+							.select("cdate_", "pk_")
 							.orderBy(col("cdate_").desc(), col("pk_").desc())
 							.limit(1)
 							.first();
