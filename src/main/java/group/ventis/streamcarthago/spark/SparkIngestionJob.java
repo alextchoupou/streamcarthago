@@ -44,17 +44,16 @@ public class SparkIngestionJob {
 
 		//spark.sparkContext().setLogLevel("WARN");
 
-		return spark
-				.readStream()
-				.format("jdbc")
-				.option("url", dataSourceConfig.url())
-				.option("user", dataSourceConfig.user())
-				.option("password", dataSourceConfig.password())
-				.option("fetchsize", "1000")
-				.load()
+		// Source factice pour déclencher foreachBatch
+		Dataset<Row> triggerStream = spark.readStream()
+				.format("rate")
+				.option("rowsPerSecond", 1)
+				.load();
+
+		return triggerStream
 				.writeStream()
 				.trigger(Trigger.ProcessingTime("5 seconds"))
-				.foreachBatch((ignored, batchId) -> {
+				.foreachBatch((batchDf, batchId) -> {
 					TableStream currentOffset = offset != null ? offset : offsetService.getOrInit(config.getSchema(), config.getTable())
 							.block();
 
@@ -141,6 +140,8 @@ public class SparkIngestionJob {
 					System.out.println("\n"+ " ----------------------------------------------");
 
 				})
+				.outputMode("append")
+				.option("checkpointLocation", "/tmp/spark-checkpoints/" + config.getSchema() + "." + config.getTable())
 				.start();
 	}
 
