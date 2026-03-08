@@ -13,17 +13,6 @@ import java.util.Map;
 @Configuration
 public class KafkaAdminConfig {
 
-	/*
-	@Bean
-	public AdminClient adminClient(
-			@Value("${kafka.bootstrap-servers}") String bootstrapServers) {
-
-		Properties props = new Properties();
-		props.put(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
-
-		return AdminClient.create(props);
-	}
-	 */
 	@Bean
 	public KafkaAdmin kafkaAdmin(
 			@Value("${kafka.bootstrap-servers}") String servers) {

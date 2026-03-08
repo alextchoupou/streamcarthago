@@ -1,6 +1,10 @@
 networks:
   kafka-net:
-    driver: bridge
+    name: kafka-net
+    external: true
+  shared-net:
+    name: shared-net
+    external: true
 
 services:
 
@@ -10,6 +14,7 @@ services:
     hostname: kafka1
     networks:
       - kafka-net
+      - shared-net
     ports:
       - "29092:29092"
     environment:
@@ -18,7 +23,7 @@ services:
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka1:9093,2@kafka2:9093,3@kafka3:9093
 
       KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:29092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka1:9092,EXTERNAL://localhost:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka1:9092,EXTERNAL://kafka1:29092
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
@@ -41,6 +46,7 @@ services:
     hostname: kafka2
     networks:
       - kafka-net
+      - shared-net
     ports:
       - "29093:29092"
     environment:
@@ -49,7 +55,7 @@ services:
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka1:9093,2@kafka2:9093,3@kafka3:9093
 
       KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:29092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka2:9092,EXTERNAL://localhost:29093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka2:9092,EXTERNAL://kafka2:29093
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
@@ -72,6 +78,7 @@ services:
     hostname: kafka3
     networks:
       - kafka-net
+      - shared-net
     ports:
       - "29094:29092"
     environment:
@@ -80,7 +87,7 @@ services:
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka1:9093,2@kafka2:9093,3@kafka3:9093
 
       KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:29092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka3:9092,EXTERNAL://localhost:29094
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka3:9092,EXTERNAL://kafka3:29094
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
@@ -102,8 +109,9 @@ services:
     container_name: kafka-ui
     networks:
       - kafka-net
+      - shared-net
     ports:
-      - "8080:8080"
+      - "8082:8082"
     depends_on:
       - kafka1
       - kafka2
@@ -134,6 +142,7 @@ services:
       - spark-checkpoints:/tmp/spark-checkpoints
     networks:
       - kafka-net
+      - shared-net
   mongodb:
     image: mongo:7.0
     container_name: mongodb
@@ -141,13 +150,13 @@ services:
     restart: unless-stopped
     networks:
       - kafka-net
+      - shared-net
     ports:
       - "27017:27017"
     environment:
       MONGO_INITDB_DATABASE: streamcarthagoDB
     volumes:
       - mongo_data:/data/db
-
 
 volumes:
   kafka_data1:
